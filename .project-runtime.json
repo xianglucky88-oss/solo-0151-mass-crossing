@@ -1,0 +1,52 @@
+{
+  "language": "Python 3.11.2",
+  "platform": "Linux",
+  "project_shape": "library",
+  "source_extensions": [
+    ".py"
+  ],
+  "testing": "deferred",
+  "build_command": "python3 -m compileall -q masscrossing examples",
+  "workflow_checks": [
+    {
+      "workflow_id": "balanced",
+      "command": "python3 -B -m examples balanced"
+    },
+    {
+      "workflow_id": "zero",
+      "command": "python3 -B -m examples zero"
+    },
+    {
+      "workflow_id": "scale",
+      "command": "python3 -B -m examples scale"
+    },
+    {
+      "workflow_id": "asymmetric",
+      "command": "python3 -B -m examples asymmetric"
+    },
+    {
+      "workflow_id": "strict",
+      "command": "python3 -B -m examples strict"
+    },
+    {
+      "workflow_id": "bounded",
+      "command": "python3 -B -m examples bounded"
+    },
+    {
+      "workflow_id": "transfer",
+      "command": "python3 -B -m examples transfer"
+    },
+    {
+      "workflow_id": "barycentric",
+      "command": "python3 -B -m examples barycentric"
+    },
+    {
+      "workflow_id": "sweep",
+      "command": "python3 -B -m examples sweep"
+    },
+    {
+      "workflow_id": "divergence",
+      "command": "python3 -B -m examples divergence"
+    }
+  ]
+}

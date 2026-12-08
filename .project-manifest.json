@@ -1,0 +1,297 @@
+{
+  "name": "Mass Crossing",
+  "project_shape": "library",
+  "modules": [
+    {
+      "id": "api",
+      "responsibility": "导出库的公共接口",
+      "paths": [
+        "masscrossing/__init__.py"
+      ]
+    },
+    {
+      "id": "cloud",
+      "responsibility": "对齐离散几何和归一质量",
+      "paths": [
+        "masscrossing/coordinates.py",
+        "masscrossing/mass.py",
+        "masscrossing/cloud.py"
+      ]
+    },
+    {
+      "id": "costing",
+      "responsibility": "组织代价矩阵和双向问题",
+      "paths": [
+        "masscrossing/cost.py",
+        "masscrossing/problem.py",
+        "masscrossing/transpose.py"
+      ]
+    },
+    {
+      "id": "support",
+      "responsibility": "抽取正质量支持及构建对数核",
+      "paths": [
+        "masscrossing/active.py",
+        "masscrossing/kernel.py"
+      ]
+    },
+    {
+      "id": "solver",
+      "responsibility": "通过对数域交替标定并固定势函数基准",
+      "paths": [
+        "masscrossing/logmath.py",
+        "masscrossing/scale.py",
+        "masscrossing/gauge.py",
+        "masscrossing/dual.py",
+        "masscrossing/density.py"
+      ]
+    },
+    {
+      "id": "result",
+      "responsibility": "监测双边误差并输出完整耦合",
+      "paths": [
+        "masscrossing/marginals.py",
+        "masscrossing/residual.py",
+        "masscrossing/scatter.py",
+        "masscrossing/progress.py",
+        "masscrossing/plan.py",
+        "masscrossing/solve.py",
+        "masscrossing/config.py"
+      ]
+    },
+    {
+      "id": "objectives",
+      "responsibility": "计算运输费用、熵目标与去偏差异",
+      "paths": [
+        "masscrossing/energy.py",
+        "masscrossing/entropy.py",
+        "masscrossing/divergence.py"
+      ]
+    },
+    {
+      "id": "mapping",
+      "responsibility": "从耦合计算条件映射和质量校验",
+      "paths": [
+        "masscrossing/conditional.py",
+        "masscrossing/transfer.py",
+        "masscrossing/barycenter.py",
+        "masscrossing/conservation.py"
+      ]
+    },
+    {
+      "id": "review",
+      "responsibility": "扫描正则强度并估计去除的边质量",
+      "paths": [
+        "masscrossing/scan.py",
+        "masscrossing/edges.py",
+        "masscrossing/retention.py"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "balanced",
+      "name": "对称耦合",
+      "entry": "solve",
+      "module_ids": [
+        "cloud",
+        "costing",
+        "support",
+        "solver",
+        "result",
+        "objectives"
+      ],
+      "steps": [
+        "归一质量并交替约束两个边际",
+        "对称计划保留两个边际"
+      ],
+      "success": "对称计划保留两个边际",
+      "failure": "非法代价矩阵拒绝",
+      "tension": "匹配倾向与边际守恒同时决定结果",
+      "verification": "python3 -B -m examples balanced"
+    },
+    {
+      "id": "zero",
+      "name": "零质量坐标",
+      "entry": "solve + project",
+      "module_ids": [
+        "cloud",
+        "support",
+        "solver",
+        "result",
+        "mapping"
+      ],
+      "steps": [
+        "在活动点计算后散射回原始坐标",
+        "零质量点保持空且不会转移属性"
+      ],
+      "success": "零质量点保持空且不会转移属性",
+      "failure": "总质量为零时拒绝",
+      "tension": "求解时移除零质量点但消费者仍依赖原坐标",
+      "verification": "python3 -B -m examples zero"
+    },
+    {
+      "id": "scale",
+      "name": "低温大尺度",
+      "entry": "solve",
+      "module_ids": [
+        "cloud",
+        "support",
+        "solver",
+        "result"
+      ],
+      "steps": [
+        "质量归一且在对数域计算",
+        "低温高成本时仍返回可用耦合"
+      ],
+      "success": "低温高成本时仍返回可用耦合",
+      "failure": "核比例溢出时拒绝",
+      "tension": "直接核缩放可能把应匹配的边变成数值零",
+      "verification": "python3 -B -m examples scale"
+    },
+    {
+      "id": "asymmetric",
+      "name": "转置复验",
+      "entry": "solve + reverse",
+      "module_ids": [
+        "costing",
+        "support",
+        "solver",
+        "result"
+      ],
+      "steps": [
+        "转置代价及交换两个边际",
+        "反向计划在容差内转置一致"
+      ],
+      "success": "反向计划在容差内转置一致",
+      "failure": "矩阵形状不匹配拒绝",
+      "tension": "定向代价不等于对称点距",
+      "verification": "python3 -B -m examples asymmetric"
+    },
+    {
+      "id": "strict",
+      "name": "边际容差",
+      "entry": "solve",
+      "module_ids": [
+        "support",
+        "solver",
+        "result"
+      ],
+      "steps": [
+        "比较同问题的不同终止容差",
+        "严格容差走更多迭代"
+      ],
+      "success": "严格容差走更多迭代",
+      "failure": "非法容差拒绝",
+      "tension": "只检查最后更新的一侧会提前宣布收敛",
+      "verification": "python3 -B -m examples strict"
+    },
+    {
+      "id": "bounded",
+      "name": "预算耗尽",
+      "entry": "solve + project",
+      "module_ids": [
+        "costing",
+        "solver",
+        "result",
+        "mapping"
+      ],
+      "steps": [
+        "预算截止时给出未收敛状态",
+        "属性转移拒绝诊断用计划"
+      ],
+      "success": "属性转移拒绝诊断用计划",
+      "failure": "零迭代预算拒绝",
+      "tension": "迭代截止结果可诊断但无法当作有效映射",
+      "verification": "python3 -B -m examples bounded"
+    },
+    {
+      "id": "transfer",
+      "name": "属性转移",
+      "entry": "project + attribute_balance",
+      "module_ids": [
+        "result",
+        "mapping",
+        "cloud"
+      ],
+      "steps": [
+        "按列条件权重转移属性",
+        "总属性质量在边际误差内守恒"
+      ],
+      "success": "总属性质量在边际误差内守恒",
+      "failure": "属性长度不符拒绝",
+      "tension": "运输后属性是目标条件期望，不能简单按源向量索引",
+      "verification": "python3 -B -m examples transfer"
+    },
+    {
+      "id": "barycentric",
+      "name": "重心投影",
+      "entry": "map_source",
+      "module_ids": [
+        "cloud",
+        "solver",
+        "result",
+        "mapping"
+      ],
+      "steps": [
+        "对每个正质量源点输出位置均值",
+        "结果遵循目标质量配比"
+      ],
+      "success": "结果遵循目标质量配比",
+      "failure": "目标点数不足拒绝",
+      "tension": "零质量点没有可解释的重心",
+      "verification": "python3 -B -m examples barycentric"
+    },
+    {
+      "id": "sweep",
+      "name": "温度与边脱落",
+      "entry": "sweep + retained_mass",
+      "module_ids": [
+        "solver",
+        "result",
+        "objectives",
+        "review"
+      ],
+      "steps": [
+        "求解多个温度并报告边裁剪损失",
+        "展示温度和弱匹配边的质量"
+      ],
+      "success": "展示温度和弱匹配边的质量",
+      "failure": "无效温度拒绝",
+      "tension": "裁剪稀疏边后总质量下降，需要可见",
+      "verification": "python3 -B -m examples sweep"
+    },
+    {
+      "id": "divergence",
+      "name": "分布比较",
+      "entry": "divergence",
+      "module_ids": [
+        "cloud",
+        "costing",
+        "solver",
+        "result",
+        "objectives"
+      ],
+      "steps": [
+        "计算交叉与单分布目标",
+        "相同分布的去偏结果为零"
+      ],
+      "success": "相同分布的去偏结果为零",
+      "failure": "任一计划未收敛即拒绝",
+      "tension": "原正则目标包含本征熵，不能直接视作可比距离",
+      "verification": "python3 -B -m examples divergence"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "对齐离散几何和归一质量",
+      "组织代价矩阵和双向问题",
+      "抽取正质量支持及构建对数核",
+      "通过对数域交替标定并固定势函数基准",
+      "监测双边误差并输出完整耦合",
+      "计算运输费用、熵目标与去偏差异",
+      "从耦合计算条件映射和质量校验",
+      "扫描正则强度并估计去除的边质量"
+    ]
+  }
+}
