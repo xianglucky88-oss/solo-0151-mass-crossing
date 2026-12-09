@@ -47,6 +47,14 @@
     {
       "workflow_id": "divergence",
       "command": "python3 -B -m examples divergence"
+    },
+    {
+      "workflow_id": "routing",
+      "command": "python3 -B -m examples routing"
+    },
+    {
+      "workflow_id": "undeliverable",
+      "command": "python3 -B -m examples undeliverable"
     }
   ]
 }

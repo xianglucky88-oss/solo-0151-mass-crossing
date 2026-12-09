@@ -1,6 +1,8 @@
 from math import isclose
 
-from masscrossing import Cloud, Problem, SolverConfig, from_clouds, project, solve
+from masscrossing import (Channel, Cloud, DeliveryInfeasible, DeliveryNetwork,
+                          Problem, SolverConfig, Source, Target, dispatch,
+                          from_clouds, project, solve)
 from masscrossing.barycenter import map_source
 from masscrossing.conservation import attribute_balance
 from masscrossing.divergence import divergence as distance
@@ -106,3 +108,44 @@ def divergence():
     moved = distance(first,shifted,SolverConfig(1))
     assert abs(same) < 1e-12 and moved > 0.1
     return [round(same,12),round(moved,12)]
+
+
+def routing():
+    network = DeliveryNetwork(
+        sources=(Source('entry','X',10),Source('entry','Y',6)),
+        channels=(
+            Channel('c1','entry','hub',14,5),
+            Channel('c2','entry','hub',8,3,retention=0.25),
+            Channel('c3','hub','trainA',12,0,relabel=(('Y','X'),)),
+            Channel('c4','hub','trainA',10,0,relabel=(('Y','X'),)),
+            Channel('c5','hub','trainB',4,0),
+        ),
+        targets=(Target('trainA',12,('X',)),Target('trainB',2,('Y',))),
+    )
+    plan = dispatch(network)
+    assert isclose(plan.total_supply,16)
+    assert isclose(plan.total_delivered + plan.total_retained,16)
+    assert isclose(plan.usage('c2').used_capacity,8)
+    assert isclose(plan.usage('c2').retained_weight,2)
+    assert dict(plan.delivery('trainA').by_label) == {'X':12}
+    assert dict(plan.delivery('trainB').by_label) == {'Y':2}
+    return {
+        'total_fee': round(plan.total_fee,12),
+        'channels': {usage.channel: round(usage.used_capacity,12)
+                     for usage in plan.channel_usage},
+        'deliveries': {record.target: dict(record.by_label)
+                       for record in plan.target_deliveries},
+    }
+
+
+def undeliverable():
+    network = DeliveryNetwork(
+        sources=(Source('entry','X',10),),
+        channels=(Channel('only_link','entry','train',6,1),),
+        targets=(Target('train',10,('X',)),),
+    )
+    try:
+        dispatch(network)
+    except DeliveryInfeasible as exc:
+        return {'status': 'undeliverable', 'reason': str(exc)}
+    raise AssertionError('capacity-blocked network was delivered')

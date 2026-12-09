@@ -86,6 +86,18 @@
         "masscrossing/edges.py",
         "masscrossing/retention.py"
       ]
+    },
+    {
+      "id": "routing",
+      "responsibility": "按来源批次、单向下游通道与目标接收条件编排最低处理费计划",
+      "paths": [
+        "masscrossing/network.py",
+        "masscrossing/labels.py",
+        "masscrossing/builder.py",
+        "masscrossing/simplex.py",
+        "masscrossing/delivery.py",
+        "masscrossing/dispatch.py"
+      ]
     }
   ],
   "workflows": [
@@ -280,6 +292,38 @@
       "failure": "任一计划未收敛即拒绝",
       "tension": "原正则目标包含本征熵，不能直接视作可比距离",
       "verification": "python3 -B -m examples divergence"
+    },
+    {
+      "id": "routing",
+      "name": "跨域调配",
+      "entry": "dispatch",
+      "module_ids": [
+        "routing"
+      ],
+      "steps": [
+        "按站点与标签传播可达标签并把网络编译为线性规划",
+        "在容量、留存与接收标签约束下求最低处理费计划"
+      ],
+      "success": "来源权重全部发出且目标按允许标签恰好收齐",
+      "failure": "条件无法同时满足时说明无法交付",
+      "tension": "留存份额降低到站权重而处理费按进入权重计算",
+      "verification": "python3 -B -m examples routing"
+    },
+    {
+      "id": "undeliverable",
+      "name": "无法交付",
+      "entry": "dispatch",
+      "module_ids": [
+        "routing"
+      ],
+      "steps": [
+        "通道容量不足以承接来源权重",
+        "单纯形第一阶段找不到可行基并转为无法交付诊断"
+      ],
+      "success": "条件冲突时说明无法交付",
+      "failure": "非法网络参数在构造时拒绝",
+      "tension": "来源权重必须全部发出但目标只接收允许标签",
+      "verification": "python3 -B -m examples undeliverable"
     }
   ],
   "complexity": {
@@ -291,7 +335,8 @@
       "监测双边误差并输出完整耦合",
       "计算运输费用、熵目标与去偏差异",
       "从耦合计算条件映射和质量校验",
-      "扫描正则强度并估计去除的边质量"
+      "扫描正则强度并估计去除的边质量",
+      "按来源批次、单向下游通道与目标接收条件编排最低处理费计划"
     ]
   }
 }
