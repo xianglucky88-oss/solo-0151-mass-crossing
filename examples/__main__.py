@@ -13,6 +13,7 @@ WORKFLOWS = {
     "barycentric": scenarios.barycentric,
     "sweep": scenarios.sweep,
     "divergence": scenarios.divergence,
+    "partial": scenarios.partial,
 }
 
 
